@@ -14,6 +14,10 @@ A minimal real-time ray tracer written in C with SDL3. Renders a lit sphere on a
 - FPS counter overlay
 - OpenMP parallelized pixel loop
 - Streaming texture rendering (1 GPU draw call per frame)
+- Gamma correction via LUT (fast lookup, no powf)
+- Dirty flag rendering (idle CPU drops to ~0%)
+- Cached FPS overlay texture
+- SIMD vectorized pixel loop
 
 ## Controls
 
@@ -52,7 +56,7 @@ gcc -O3 -march=native -ffast-math -fopenmp main.c -o build/main -lSDL3 -lSDL3_tt
 
 **Rendering pipeline:** For each pixel (900×900 = 810k), a ray is shot from the camera through that pixel into the scene. The closest intersection with the sphere or ground plane determines visibility. Color is computed using the Blinn-Phong lighting model with a single point light source.
 
-**Performance:** The inner pixel loop is parallelized with OpenMP across all CPU cores. Instead of calling `SDL_RenderPoint` 810k times per frame (which destroys GPU performance), the scene is rendered into a streaming texture's pixel buffer in memory and uploaded in a single `SDL_RenderTexture` call.
+**Performance:** The inner pixel loop is parallelized with OpenMP across all CPU cores. Instead of calling `SDL_RenderPoint` 810k times per frame (which destroys GPU performance), the scene is rendered into a streaming texture's pixel buffer in memory and uploaded in a single `SDL_RenderTexture` call, idle frames skip rendering entirely thanks to the dirty flag
 
 **Ray tracing math:** Ray-sphere intersection is solved via the quadratic formula. Diffuse lighting uses Lambert's cosine law (`dot(normal, lightDir)`). Specular highlights use the Blinn-Phong half-vector approximation with a configurable shininess exponent. Shadow rays check for occlusion between each ground pixel and the light source.
 
